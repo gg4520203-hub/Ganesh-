@@ -1,0 +1,165 @@
+import mysql.connector
+from tkinter import *
+from tkinter import messagebox
+from PIL import Image, ImageTk
+
+# ---------------- DATABASE CONNECTION ----------------
+db = mysql.connector.connect(
+    host="localhost",
+    user="root",
+    password="pswd",
+    database="bbms"
+)
+cursor = db.cursor()
+
+# ---------------- MAIN WINDOW ----------------
+root = Tk()
+root.title("BLOOD BANK SYSTEM")
+root.geometry("1000x700")
+root.configure(bg="white")
+
+# ---------------- FUNCTIONS ----------------
+
+def insertDonor(name, age, gender, address, contact):
+    try:
+        query = """
+        INSERT INTO donors(name, age, gender, address, contactno)
+        VALUES (%s,%s,%s,%s,%s)
+        """
+        cursor.execute(query, (name, age, gender, address, contact))
+        db.commit()
+        messagebox.showinfo("Success", "Donor added successfully")
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+
+
+def insertBlood(bg, platelet, rbc):
+    try:
+        query = """
+        INSERT INTO blood(bloodgroup, platelet, rbc, date)
+        VALUES (%s,%s,%s,CURDATE())
+        """
+        cursor.execute(query, (bg, platelet, rbc))
+        db.commit()
+        messagebox.showinfo("Success", "Blood details added")
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+
+
+def retrieve(bg):
+    query = """
+    SELECT * FROM donors
+    INNER JOIN blood USING(id)
+    WHERE bloodgroup = %s
+    """
+    cursor.execute(query, (bg,))
+    return cursor.fetchall()
+
+
+# ---------------- DONOR WINDOW ----------------
+def donordetails():
+    win = Toplevel(root)
+    win.title("Donor Details")
+    win.geometry("600x500")
+    win.configure(bg="#FFCCCC")
+
+    gender = StringVar()
+
+    Label(win, text="Name").place(x=50, y=40)
+    Label(win, text="Age").place(x=50, y=80)
+    Label(win, text="Gender").place(x=50, y=120)
+    Label(win, text="Address").place(x=50, y=200)
+    Label(win, text="Contact").place(x=50, y=240)
+
+    e1 = Entry(win)
+    e2 = Entry(win)
+    e4 = Entry(win)
+    e5 = Entry(win)
+
+    e1.place(x=150, y=40)
+    e2.place(x=150, y=80)
+    e4.place(x=150, y=200)
+    e5.place(x=150, y=240)
+
+    Radiobutton(win, text="Male", variable=gender, value="Male").place(x=150, y=120)
+    Radiobutton(win, text="Female", variable=gender, value="Female").place(x=220, y=120)
+    Radiobutton(win, text="Other", variable=gender, value="Other").place(x=310, y=120)
+
+    Button(
+        win,
+        text="Submit",
+        command=lambda: insertDonor(
+            e1.get(), e2.get(), gender.get(), e4.get(), e5.get()
+        )
+    ).place(x=150, y=300)
+
+
+# ---------------- BLOOD DETAILS ----------------
+def blooddetails():
+    win = Toplevel(root)
+    win.title("Blood Details")
+    win.geometry("600x400")
+    win.configure(bg="#FFCCCC")
+
+    Label(win, text="Blood Group").place(x=50, y=50)
+    Label(win, text="Platelet Count").place(x=50, y=100)
+    Label(win, text="RBC Count").place(x=50, y=150)
+
+    e1 = Entry(win)
+    e2 = Entry(win)
+    e3 = Entry(win)
+
+    e1.place(x=220, y=50)
+    e2.place(x=220, y=100)
+    e3.place(x=220, y=150)
+
+    Button(
+        win,
+        text="Submit",
+        command=lambda: insertBlood(e1.get(), e2.get(), e3.get())
+    ).place(x=220, y=200)
+
+
+# ---------------- SHOW MATCHING DONORS ----------------
+def grid1(bg):
+    win = Toplevel(root)
+    win.title("Matching Donors")
+    win.geometry("1000x500")
+
+    rows = retrieve(bg)
+
+    headers = ["ID", "Name", "Age", "Gender", "Address", "Contact",
+               "Blood ID", "Blood Group", "Platelet", "RBC"]
+
+    for c, h in enumerate(headers):
+        Label(win, text=h, bg="lightblue", width=12).grid(row=0, column=c)
+
+    for i, row in enumerate(rows, start=1):
+        for j, val in enumerate(row):
+            Label(win, text=val, width=12).grid(row=i, column=j)
+
+
+# ---------------- REQUEST BLOOD ----------------
+def requestblood():
+    win = Toplevel(root)
+    win.title("Request Blood")
+    win.geometry("500x300")
+
+    Label(win, text="Enter Blood Group").place(x=50, y=50)
+    e = Entry(win)
+    e.place(x=220, y=50)
+
+    Button(win, text="Search", command=lambda: grid1(e.get())).place(x=220, y=100)
+
+
+# ---------------- MAIN UI ----------------
+Label(root, text="BLOOD BANK MANAGEMENT SYSTEM",
+      font=("Helvetica", 18, "bold"),
+      bg="white").place(x=250, y=40)
+
+Button(root, text="Donor Details", width=20, command=donordetails).place(x=100, y=150)
+Button(root, text="Blood Details", width=20, command=blooddetails).place(x=100, y=200)
+Button(root, text="Blood Request", width=20, command=requestblood).place(x=100, y=250)
+Button(root, text="Exit", width=20, command=root.destroy).place(x=100, y=300)
+
+root.mainloop()
